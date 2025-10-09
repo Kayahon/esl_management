@@ -6,9 +6,9 @@ include 'inc.sidebar.php';
 <link rel="stylesheet" href="style.css">
 
 <div class="main">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
+    <div  style="display: flex; justify-content: space-between; align-items: center;">
         <h2>Student</h2>
-        <button id="openBtn">Add student</button>
+        <button class="btn-primary" id="openBtn">Add student</button>
     </div>
 
     <!-- Popup form -->
@@ -42,7 +42,7 @@ include 'inc.sidebar.php';
                 <label for="weeks">Weeks</label>
                 <input type="number" id="weeks" name="weeks" required>
 
-                <button type="submit">Submit</button>
+                <button class="btn-primary" type="submit">Submit</button>
             </form>
         </div>
     </div>
@@ -63,7 +63,7 @@ include 'inc.sidebar.php';
         </thead>
         <tbody>
             <?php
-            $result = $conn->query("SELECT * FROM student");
+            include 'pagination.php';
             if ($result->num_rows > 0) {
                 while ($row = $result->fetch_assoc()) {
                     echo "<tr>
@@ -94,6 +94,31 @@ include 'inc.sidebar.php';
             ?>
         </tbody>
     </table>
-</div>
+
+    <!-- Pagination -->
+    <!-- <div class="horizontal pagination">
+        
+        <div><button class="btn-tertiary">Back</button></div>
+        <div><button class="btn-tertiary">Next</button></div>
+    </div> -->
+
+    <!-- Pagination -->
+    <div style="justify-content:flex-start; margin-top:20px;">
+        <?php if ($page > 1): ?>
+            <a href="?page=<?php echo $page - 1; ?>" class="btn-tertiary">Previous</a>
+        <?php endif; ?>
+
+        <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+            <a href="?page=<?php echo $i; ?>" 
+            class="btn <?php if ($page == $i) echo 'active'; ?>">
+            <?php echo $i; ?>
+            </a>
+        <?php endfor; ?>
+
+        <?php if ($page < $totalPages): ?>
+            <a href="?page=<?php echo $page + 1; ?>" class="btn-tertiary">Next</a>
+        <?php endif; ?>
+    </div>
+
 
 <script src="form.js"></script>
