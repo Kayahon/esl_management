@@ -17,6 +17,8 @@ include 'inc.sidebar.php';
             <span class="closeBtn" id="closeBtn">&times;</span>
             <h2>Student Information</h2>
             <form id="studentForm" method="post" action="form-student.php">
+                <input type="hidden" id="student_id" name="student_id">
+
                 <label for="fname_student">First Name</label>
                 <input type="text" id="fname_student" name="fname_student" required>
 
@@ -72,7 +74,18 @@ include 'inc.sidebar.php';
                             <td>{$row['age']}</td>
                             <td>{$row['course']}</td>
                             <td>{$row['weeks']}</td>
-                            <td><button>Edit</button> <button>Delete</button></td>
+                            <td>
+                            <button class='editBtn' 
+                                    data-id='{$row['student_id']}' 
+                                    data-fname='{$row['fname_student']}'
+                                    data-lname='{$row['lname_student']}'
+                                    data-gender='{$row['gender']}'
+                                    data-age='{$row['age']}'
+                                    data-course='{$row['course']}'
+                                    data-weeks='{$row['weeks']}'>Edit</button>
+
+                            <button class='deleteBtn' data-id='{$row['student_id']}'>Delete</button>
+                            </td>
                           </tr>";
                 }
             } else {
