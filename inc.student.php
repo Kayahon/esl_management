@@ -1,0 +1,86 @@
+<?php
+include 'connect.php';
+include 'inc.sidebar.php';
+?>
+
+<link rel="stylesheet" href="style.css">
+
+<div class="main">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>Student</h2>
+        <button id="openBtn">Add student</button>
+    </div>
+
+    <!-- Popup form -->
+    <div class="modal-container" id="popupForm">
+        <div class="modal-content">
+            <span class="closeBtn" id="closeBtn">&times;</span>
+            <h2>Student Information</h2>
+            <form id="studentForm" method="post" action="form-student.php">
+                <label for="fname_student">First Name</label>
+                <input type="text" id="fname_student" name="fname_student" required>
+
+                <label for="lname_student">Last Name</label>
+                <input type="text" id="lname_student" name="lname_student" required>
+
+                <label for="gender">Gender</label>
+                <select id="gender" name="gender" required>
+                    <option value="" disabled selected>Select gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                </select>
+
+                <label for="age">Age</label>
+                <input type="number" id="age" name="age" required>
+
+                <label for="course">Course</label>
+                <input type="text" id="course" name="course" required>
+
+                <label for="weeks">Weeks</label>
+                <input type="number" id="weeks" name="weeks" required>
+
+                <button type="submit">Submit</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Student Table -->
+    <table>
+        <thead>
+            <tr>
+                <th>Student ID</th>
+                <th>First name</th>
+                <th>Last name</th>
+                <th>Gender</th>
+                <th>Age</th>
+                <th>Course</th>
+                <th>Weeks</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php
+            $result = $conn->query("SELECT * FROM student");
+            if ($result->num_rows > 0) {
+                while ($row = $result->fetch_assoc()) {
+                    echo "<tr>
+                            <td>{$row['student_id']}</td>
+                            <td>{$row['fname_student']}</td>
+                            <td>{$row['lname_student']}</td>
+                            <td>{$row['gender']}</td>
+                            <td>{$row['age']}</td>
+                            <td>{$row['course']}</td>
+                            <td>{$row['weeks']}</td>
+                            <td><button>Edit</button> <button>Delete</button></td>
+                          </tr>";
+                }
+            } else {
+                echo "<tr><td colspan='8' style='text-align:center;'>No data found</td></tr>";
+            }
+            ?>
+        </tbody>
+    </table>
+</div>
+
+<script src="form.js"></script>

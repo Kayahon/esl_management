@@ -1,0 +1,160 @@
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  display: flex; /* makes sidebar & main side by side */
+}
+
+.sidebar {
+  width: 220px;
+  background: #333;
+  color: white;
+  height: 100vh; /* full height */
+  padding: 20px;
+  position: fixed; /* stays always on left */
+  left: 0;
+  top: 0;
+}
+
+.sidebar a {
+  display: block;
+  color: white;
+  padding: 10px 0;
+  text-decoration: none;
+}
+
+.sidebar a:hover {
+  background: #444;
+}
+
+/* Main content */
+.main {
+  margin-left: 260px; /* space for sidebar */
+  padding-left: 80px;
+  padding-right: 80px;
+  padding-top: 40px;
+
+  flex: 1;
+}
+
+.colcontainer {
+  display: flex;
+  gap: 40px;
+}
+
+/* Popup Styles */
+/* Hide modal by default */
+.modal-container {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  justify-content: center;
+  align-items: center;
+}
+
+/* Modal box */
+.modal-content {
+  background: #fff;
+  padding: 30px;
+  border-radius: 10px;
+  width: 350px;
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+  position: relative;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Close button */
+.closeBtn {
+  position: absolute;
+  top: 10px;
+  right: 15px;
+  font-size: 24px;
+  cursor: pointer;
+  color: #666;
+}
+
+.closeBtn:hover {
+  color: #e74c3c;
+}
+
+/* Inputs */
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+label {
+  font-weight: 500;
+}
+
+input {
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+button {
+  background-color: #3498db;
+  color: white;
+  border: none;
+  padding: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+button:hover {
+  background-color: #2980b9;
+}
+
+/* table */
+
+table {
+  background-color: white;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+th,
+td {
+  border: 1px solid #ddd;
+}
+
+tr:hover {
+  background-color: #f9f9f9;
+}
+
+button.editBtn:hover {
+  background-color: #d4ac0d;
+}
+
+button.deleteBtn:hover {
+  background-color: #c0392b;
+}
+
+/* table */
+
+table {
+  width: 100%;
+  margin-top: 40px;
+}
+
+th {
+  padding-left: 24px;
+  padding-right: 24px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
