@@ -6,7 +6,7 @@ include 'inc.sidebar.php';
 <link rel="stylesheet" href="style.css">
 
 <div class="main">
-    <div  style="display: flex; justify-content: space-between; align-items: center;">
+    <div  style="display: flex; justify-content: space-between; align-items: center; height: 40px;">
         <h2>Student</h2>
         <button class="btn-primary" id="openBtn">Add student</button>
     </div>
@@ -47,6 +47,7 @@ include 'inc.sidebar.php';
         </div>
     </div>
 
+    <div class="table-container" style="display:flex; justify-content: space-between;">
     <!-- Student Table -->
     <table>
         <thead>
@@ -103,22 +104,26 @@ include 'inc.sidebar.php';
     </div> -->
 
     <!-- Pagination -->
-    <div style="justify-content:flex-start; margin-top:20px;">
-        <?php if ($page > 1): ?>
-            <a href="?page=<?php echo $page - 1; ?>" class="btn-tertiary">Previous</a>
-        <?php endif; ?>
+    <div class="horizontal pagination">
+        <div>
+            <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                <a href="?page=<?php echo $i; ?>" 
+                class="btn <?php if ($page == $i) echo 'active'; ?>">
+                <?php echo $i; ?>
+                </a>
+            <?php endfor; ?>
+        </div>
 
-        <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-            <a href="?page=<?php echo $i; ?>" 
-            class="btn <?php if ($page == $i) echo 'active'; ?>">
-            <?php echo $i; ?>
-            </a>
-        <?php endfor; ?>
+        <div>
+            <?php if ($page > 1): ?>
+                <a href="?page=<?php echo $page - 1; ?>" class="btn-tertiary">Previous</a>
+            <?php endif; ?>
 
-        <?php if ($page < $totalPages): ?>
-            <a href="?page=<?php echo $page + 1; ?>" class="btn-tertiary">Next</a>
-        <?php endif; ?>
+            <?php if ($page < $totalPages): ?>
+                <a href="?page=<?php echo $page + 1; ?>" class="btn-tertiary">Next</a>
+            <?php endif; ?>
+        </div>
     </div>
-
+    </div>
 
 <script src="form.js"></script>

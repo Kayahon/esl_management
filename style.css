@@ -32,21 +32,29 @@ body {
   align-items: center;
 }
 
-.pagination {
-  padding-top: 20px;
-  padding-bottom: 20px;
-  justify-content: flex-end;
-  gap: 20px;
+/* Pagination - reuse your existing .horizontal styles, but add margin-top: auto */
+.horizontal.pagination {
+  /* Add a class like this to target it specifically */
+  margin-top: auto; /* Pushes it to the bottom of .table-container */
+  padding: 20px 0; /* Optional: Add some bottom padding for breathing room */
+  padding-bottom: 40px;
 }
 
 /* Main content */
 .main {
-  margin-left: 260px; /* space for sidebar */
+  display: flex;
+  flex-direction: column;
+  min-height: 90vh; /* take full screen height */
+  margin-left: 260px;
   padding-left: 80px;
   padding-right: 80px;
   padding-top: 40px;
-
   flex: 1;
+}
+
+h2 {
+  size: 16px;
+  line-height: 20px;
 }
 
 .colcontainer {
@@ -241,4 +249,17 @@ tbody tr:hover {
     overflow-x: auto;
     white-space: nowrap;
   }
+}
+
+.table-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1; /* Already there, but now it works with the flex setup */
+  padding-top: 40px;
+}
+
+select {
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
 }
