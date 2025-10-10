@@ -20,6 +20,6 @@ $totalRows = $countResult->fetch_assoc()['total'];
 // 🔹 Calculate total number of pages
 $totalPages = ceil($totalRows / $limit);
 
-// 🔹 Fetch only limited data for the current page
-$result = $conn->query("SELECT * FROM student LIMIT $start, $limit");
+// 🔹 Fetch only limited data for the current page — newest first
+$result = $conn->query("SELECT * FROM student ORDER BY student_id DESC LIMIT $start, $limit");
 ?>
