@@ -11,7 +11,7 @@ if ($action === 'delete') {
 }
 
 elseif ($action === 'update') {
-    $student_id = (int) $_POST['student_id'];
+    $student_id = $_POST['student_id'];
     $fname = $_POST['fname_student'];
     $lname = $_POST['lname_student'];
     $gender = $_POST['gender'];
