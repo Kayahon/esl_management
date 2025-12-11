@@ -6,7 +6,7 @@ const form = document.getElementById("teacherForm");
 openBtn.onclick = () => {
   popup.style.display = "flex";
   form.reset();
-  form.teacher_id.value = "";
+  document.getElementById("teacher_id").value = "";
 };
 
 closeBtn.onclick = () => (popup.style.display = "none");
@@ -19,7 +19,7 @@ window.onclick = (e) => {
 form.addEventListener("submit", (e) => {
   e.preventDefault();
   const formData = new FormData(form);
-  formData.append("action", form.teacher_id.value ? "update" : "insert");
+  formData.append("action", document.getElementById("teacher_id").value ? "update" : "insert");
 
   fetch("form_teacher.php", { method: "POST", body: formData })
     .then((res) => res.json())
@@ -34,14 +34,14 @@ form.addEventListener("submit", (e) => {
 document.querySelectorAll(".editBtn").forEach((btn) => {
   btn.onclick = () => {
     popup.style.display = "flex";
-    form.teacher_id.value = btn.dataset.id;
-    form.fname_teacher.value = btn.dataset.fname;
-    form.lname_teacher.value = btn.dataset.lname;
-    form.gender.value = btn.dataset.gender;
-    form.educational_level.value = btn.dataset.educational_level;
-    form.age.value = btn.dataset.age;
-    form.email.value = btn.dataset.email;
-    form.contact_number.value = btn.dataset.contact_number;
+    document.getElementById("teacher_id").value = btn.dataset.id;
+    document.getElementById("fname_teacher").value = btn.dataset.fname;
+    document.getElementById("lname_teacher").value = btn.dataset.lname;
+    document.getElementById("gender").value = btn.dataset.gender;
+    document.getElementById("educational_level").value = btn.dataset.educational_level;
+    document.getElementById("age").value = btn.dataset.age;
+    document.getElementById("email").value = btn.dataset.email;
+    document.getElementById("contact_number").value = btn.dataset.contact_number;
   };
 });
 

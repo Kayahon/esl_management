@@ -9,6 +9,9 @@ openBtn.addEventListener("click", () => {
   studentForm.reset();
   studentIdField.value = "";
   studentForm.dataset.action = "insert";
+  // default mode
+  const modeField = document.getElementById('mode');
+  if (modeField) modeField.value = 'online';
   popupForm.style.display = "flex";
 });
 
@@ -49,6 +52,8 @@ document.querySelectorAll(".editBtn").forEach((btn) => {
     studentIdField.value = btn.dataset.id;
     document.getElementById("fname_student").value = btn.dataset.fname;
     document.getElementById("lname_student").value = btn.dataset.lname;
+    const modeField = document.getElementById('mode');
+    if (modeField) modeField.value = btn.dataset.mode || 'online';
     document.getElementById("gender").value = btn.dataset.gender;
     document.getElementById("age").value = btn.dataset.age;
     document.getElementById("course").value = btn.dataset.course;

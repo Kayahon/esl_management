@@ -50,6 +50,12 @@ include 'inc.sidebar.php';
                 <label for="weeks">Weeks</label>
                 <input type="number" id="weeks" name="weeks" required>
 
+                <label for="mode">Mode</label>
+                <select id="mode" name="mode" required>
+                    <option value="online">Online</option>
+                    <option value="offline">Offline</option>
+                </select>
+
                 <button class="btn-primary" type="submit">Submit</button>
             </form>
         </div>
@@ -63,6 +69,7 @@ include 'inc.sidebar.php';
                     <th>Student ID</th>
                     <th>First name</th>
                     <th>Last name</th>
+                    <th>Mode</th>
                     <th>Gender</th>
                     <th>Age</th>
                     <th>Course</th>
@@ -75,10 +82,12 @@ include 'inc.sidebar.php';
                 include 'student_pagination.php';
                 if ($result && $result->num_rows > 0) {
                     while ($row = $result->fetch_assoc()) {
+                        $mode = isset($row['mode']) ? $row['mode'] : 'online';
                         echo "<tr>
                                 <td>{$row['student_id']}</td>
                                 <td>{$row['fname_student']}</td>
                                 <td>{$row['lname_student']}</td>
+                                <td>" . htmlspecialchars(strtoupper($mode)) . "</td>
                                 <td>{$row['gender']}</td>
                                 <td>{$row['age']}</td>
                                 <td>{$row['course']}</td>
@@ -88,6 +97,7 @@ include 'inc.sidebar.php';
                                             data-id='{$row['student_id']}' 
                                             data-fname='{$row['fname_student']}'
                                             data-lname='{$row['lname_student']}'
+                                            data-mode='{$mode}'
                                             data-gender='{$row['gender']}'
                                             data-age='{$row['age']}'
                                             data-course='{$row['course']}'
@@ -97,7 +107,7 @@ include 'inc.sidebar.php';
                               </tr>";
                     }
                 } else {
-                    echo "<tr><td colspan='8' style='text-align:center;'>No data found</td></tr>";
+                    echo "<tr><td colspan='9' style='text-align:center;'>No data found</td></tr>";
                 }
                 ?>
             </tbody>

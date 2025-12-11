@@ -18,15 +18,19 @@ if ($action === 'insert') {
     $age = (int) $_POST['age'];
     $course = $_POST['course'];
     $weeks = (int) $_POST['weeks'];
+    $mode = isset($_POST['mode']) ? $_POST['mode'] : 'online';
 
-    $stmt = $conn->prepare("INSERT INTO student (student_id, fname_student, lname_student, gender, age, course, weeks)
-                            VALUES (?, ?, ?, ?, ?, ?, ?)");
-    $stmt->bind_param("sssisis", $student_id, $fname, $lname, $gender, $age, $course, $weeks);
+    // Ensure `mode` column exists on `student` table
+    $conn->query("ALTER TABLE student ADD COLUMN IF NOT EXISTS mode ENUM('online','offline') DEFAULT 'online'");
+
+    $stmt = $conn->prepare("INSERT INTO student (student_id, fname_student, lname_student, gender, age, course, weeks, mode)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
+    $stmt->bind_param("sssisiss", $student_id, $fname, $lname, $gender, $age, $course, $weeks, $mode);
 
     if ($stmt->execute()) {
         echo json_encode(["status" => "success", "message" => "✅ Student added successfully!"]);
     } else {
-        echo json_encode(["status" => "error", "message" => "❌ Failed to add student."]);
+        echo json_encode(["status" => "error", "message" => "❌ Failed to add student: " . $stmt->error]);
     }
 
     $stmt->close();
@@ -40,16 +44,20 @@ elseif ($action === 'update') {
     $age = (int) $_POST['age'];
     $course = $_POST['course'];
     $weeks = (int) $_POST['weeks'];
+    $mode = isset($_POST['mode']) ? $_POST['mode'] : 'online';
+
+    // Ensure `mode` column exists
+    $conn->query("ALTER TABLE student ADD COLUMN IF NOT EXISTS mode ENUM('online','offline') DEFAULT 'online'");
 
     $stmt = $conn->prepare("UPDATE student 
-        SET fname_student=?, lname_student=?, gender=?, age=?, course=?, weeks=? 
+        SET fname_student=?, lname_student=?, gender=?, age=?, course=?, weeks=?, mode=? 
         WHERE student_id=?");
-    $stmt->bind_param("sssisss", $fname, $lname, $gender, $age, $course, $weeks, $student_id);
+    $stmt->bind_param("sssissss", $fname, $lname, $gender, $age, $course, $weeks, $mode, $student_id);
 
     if ($stmt->execute()) {
         echo json_encode(["status" => "success", "message" => "✅ Student updated successfully!"]);
     } else {
-        echo json_encode(["status" => "error", "message" => "❌ Update failed."]);
+        echo json_encode(["status" => "error", "message" => "❌ Update failed: " . $stmt->error]);
     }
 
     $stmt->close();
