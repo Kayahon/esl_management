@@ -39,8 +39,12 @@ try {
     <script src='https://unpkg.com/@fullcalendar/daygrid@6.1.11/index.global.js'></script>
     <script src='https://unpkg.com/@fullcalendar/timegrid@6.1.11/index.global.js'></script>
     <script src='https://unpkg.com/@fullcalendar/interaction@6.1.11/index.global.js'></script>
-    <link href='https://unpkg.com/@fullcalendar/core@6.1.11/index.global.css' rel='stylesheet' />
-    
+    <script src='https://unpkg.com/@fullcalendar/list@6.1.11/index.global.js'></script>
+    <link href="https://unpkg.com/@fullcalendar/core@6.1.11/main.min.css" rel="stylesheet">
+    <link href="https://unpkg.com/@fullcalendar/daygrid@6.1.11/main.min.css" rel="stylesheet">
+    <link href="https://unpkg.com/@fullcalendar/timegrid@6.1.11/main.min.css" rel="stylesheet">
+    <link href="https://unpkg.com/@fullcalendar/list@6.1.11/main.min.css" rel="stylesheet">
+
 
     <style>
         /* CSS to center the calendar container */
@@ -159,18 +163,72 @@ try {
         .btn-cancel:hover {
             background-color: #5a6268;
         }
-        /* Increase whitespace for time slots */
+        /* Increase whitespace for time slots (controlled via CSS variable) */
+        :root { --slot-min-height: 80px; }
         .fc .fc-timegrid-slot {
-            min-height: 80px;
+            min-height: unset;
+            height: auto;
         }
         .fc .fc-timegrid-slot-label {
             padding-bottom: 8px;
         }
+        /* event content formatting */
+        .fc-event .fc-title { font-weight: 700; font-size: 0.95em; }
+        .fc-event .fc-sub { font-size: 0.85em; color: #fff; opacity: 0.9; }
         /* Highlighted student preview */
         .fc-event.student-highlight {
             box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.6);
             z-index: 9999;
         }
+        /* Force vertical stacking for timeGrid events (one-per-row full width)
+           Works with FullCalendar's slotEventOverlap: false setting.
+        */
+        .fc .fc-timegrid-event-harness {
+            display: block;
+            position: relative;
+        }
+        .fc .fc-timegrid-event {
+            position: relative !important;
+            display: block !important;
+            left: 0 !important;
+            width: 100% !important;
+            box-sizing: border-box;
+            margin-bottom: 6px;
+        }
+        .fc .fc-timegrid-event .fc-event-main {
+            display: block;
+            padding: 6px 8px;
+        }
+
+        /* Force events to stay inside their slot */
+        .fc .fc-timegrid-event-harness {
+    position: relative !important;
+    inset: auto !important;
+        transform: none !important;
+    }
+
+    /* Stack vertically, full width */
+    .fc .fc-timegrid-event {
+        position: relative !important;
+        width: 100% !important;
+        left: 0 !important;
+        right: 0 !important;
+        margin-bottom: 6px;
+        box-sizing: border-box;
+        height: auto !important;
+        min-height: 32px;
+        max-height: none;
+        overflow: visible;
+    }
+
+    /* Prevent height overflow to next slot */
+    .fc .fc-timegrid-col-frame {
+        overflow: visible !important;
+        height: auto !important;
+    }
+
+
+
     </style>
     
     <link rel="stylesheet" href="style.css">
@@ -194,6 +252,7 @@ try {
         
         <form id="scheduleForm">
             <input type="hidden" id="eventId" name="eventId" value="">
+            <input type="hidden" id="isRegular" name="isRegular" value="0">
             <div class="form-group">
                 <label for="studentSelect">Student:</label>
                 <input type="text" id="studentSearch" placeholder="Search student..." style="margin-bottom:6px;">
@@ -404,6 +463,12 @@ function openScheduleModal(data) {
             document.getElementById('subject').value = data.event.extendedProps.subject || '';
             if (data.event.extendedProps && data.event.extendedProps.teacherId) document.getElementById('teacher').value = data.event.extendedProps.teacherId;
             document.getElementById('notes').value = data.event.extendedProps.notes || '';
+            // set regular flag for delete behavior
+            if (data.event.extendedProps && typeof data.event.extendedProps.isRegular !== 'undefined') {
+                document.getElementById('isRegular').value = data.event.extendedProps.isRegular ? '1' : '0';
+            } else {
+                document.getElementById('isRegular').value = '0';
+            }
         }
     }
 }
@@ -552,19 +617,27 @@ const deleteBtnEl = document.getElementById('deleteBtn');
 deleteBtnEl.addEventListener('click', function() {
     const id = document.getElementById('eventId').value;
     if (!id) return;
-    if (!confirm('Delete this schedule?')) return;
+    // If this is a regular schedule, ask whether to delete single day or entire week
+    const isReg = document.getElementById('isRegular') ? document.getElementById('isRegular').value === '1' : false;
+    let scope = 'single';
+    if (isReg) {
+        const delWeek = confirm('This is a regular schedule. Press OK to delete the entire week for this student/time, or Cancel to delete only this day.');
+        scope = delWeek ? 'week' : 'single';
+    } else {
+        if (!confirm('Delete this schedule?')) return;
+    }
 
     fetch('delete_event.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: id })
+        body: JSON.stringify({ id: id, scope: scope })
     }).then(r => r.json()).then(resp => {
         if (resp.success) {
             closeScheduleModal();
             if (calendar) calendar.refetchEvents();
-            alert('Deleted');
+            alert('Deleted (' + (resp.deleted_scope || scope) + ')');
         } else {
-            alert('Delete failed');
+            alert('Delete failed: ' + (resp.message || 'unknown'));
         }
     }).catch(err => {
         console.error(err);
@@ -643,6 +716,38 @@ window.addEventListener('click', function(ev) { if (ev.target === studentsWeekMo
 document.addEventListener('DOMContentLoaded', function() {
     var calendarEl = document.getElementById('calendar');
 
+
+    function adjustSlotHeights() {
+    const slotMap = {};
+
+    calendar.getEvents().forEach(ev => {
+        if (!ev.start) return;
+
+        const d = ev.start;
+        const day = d.toISOString().split('T')[0];
+        const time = d.toTimeString().slice(0, 5);
+
+        const key = `${day}T${time}`;
+        slotMap[key] = (slotMap[key] || 0) + 1;
+    });
+
+    document.querySelectorAll('.fc-timegrid-slot').forEach(slot => {
+        const time = slot.dataset.time?.slice(0, 5);
+        if (!time) return;
+
+        const col = slot.closest('.fc-timegrid-col');
+        if (!col) return;
+
+        const day = col.dataset.date;
+        const key = `${day}T${time}`;
+        const count = slotMap[key] || 1;
+
+        // 42px per card = safe value
+        slot.style.minHeight = `${Math.max(80, count * 42)}px`;
+    });
+}
+
+
     // --- 2. FULLCALENDAR INITIALIZATION ---
     calendar = new FullCalendar.Calendar(calendarEl, {
         
@@ -678,14 +783,44 @@ document.addEventListener('DOMContentLoaded', function() {
                 click: function() {
                     openStudentsWeekModal();
                 }
+            },
+            slotIncreaseBtn: {
+                text: 'Slot +',
+                click: function() { changeSlotHeight(20); }
+            },
+            slotDecreaseBtn: {
+                text: 'Slot -',
+                click: function() { changeSlotHeight(-20); }
             }
         },
         editable: true, 
         selectable: true,
+        // Stack overlapping events vertically instead of side-by-side
+        slotEventOverlap: false,
+        eventOverlap: false,
+        eventMinHeight: 36,
+        // Use list view plugin
+        views: {
+            listWeek: { buttonText: 'List Week' }
+        },
 
         // Events endpoint (returns JSON)
         events: 'events.php', 
         
+        // Custom rendering: show name, class and teacher stacked in event box
+        eventContent: function(arg) {
+            const props = arg.event.extendedProps || {};
+            const title = arg.event.title || '';
+            // Attempt to show subject/class/teacher in two lines
+            let line1 = title;
+            let line2 = '';
+            if (props.subject) line2 += props.subject;
+            if (props.classType) line2 += (line2 ? ' — ' : '') + (props.classType === 'one_to_one' ? '1:1' : props.classType);
+            if (props.teacher) line2 += (line2 ? ' — ' : '') + props.teacher;
+            const inner = '<div class="fc-title">' + line1 + '</div>' + (line2 ? '<div class="fc-sub">' + line2 + '</div>' : '');
+            return { html: inner };
+        },
+
         // --- FLOW CALLBACKS ---
 
         // A. Slot Selection (full 60-minute slot)
@@ -726,9 +861,36 @@ document.addEventListener('DOMContentLoaded', function() {
             // **ACTION NEEDED:** Implement AJAX call here
             console.log('Event moved. Implement AJAX update and resource check.');
         }
+        ,
+        // When events are set/changed, adjust slot heights to fit stacked cards
+        eventsSet: function(events) {
+            setTimeout(adjustSlotHeights, 0);
+        },
+        datesSet: function() {
+            setTimeout(adjustSlotHeights, 0);
+        }
     });
 
     calendar.render();
+
+    // Initialize CSS variable for slot height and provide runtime changer
+    if (!getComputedStyle(document.documentElement).getPropertyValue('--slot-min-height')) {
+        document.documentElement.style.setProperty('--slot-min-height', '80px');
+    }
+
+    // Provide function to change slot height (positive or negative px)
+    window.changeSlotHeight = function(delta) {
+        const cur = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--slot-min-height')) || 80;
+        let next = cur + parseInt(delta, 10);
+        if (next < 40) next = 40; // minimum
+        if (next > 400) next = 400; // maximum
+        document.documentElement.style.setProperty('--slot-min-height', next + 'px');
+        // Adjust event minimum height proportionally so stacked events have breathing room
+        try {
+            if (calendar) calendar.setOption('eventMinHeight', Math.max(24, Math.round(next * 0.35)));
+        } catch (e) { console.warn('Could not set eventMinHeight', e); }
+    };
+
 
     // --- Student schedule preview/highlight utilities ---
     let highlightedEventIds = [];
