@@ -32,20 +32,19 @@ include_once '../../connect.php';
 try {
     // Check for existing schedules at the same time for the teacher
     // Format: date is YYYY-MM-DD, time is HH:00 (e.g., "09:00")
-    $searchDate = $date . '%'; // Will match all times on this date
     
-    $sql = "SELECT s.schedule_id, 
+    $sql = "SELECT s.id, 
                    CONCAT(st.fname_student, ' ', st.lname_student) AS student_name,
-                   s.start_time
+                   s.start
             FROM schedules s
             INNER JOIN student st ON s.student_id = st.student_id
             WHERE s.teacher_id = ?
-              AND s.start_time LIKE ?
-              AND HOUR(s.start_time) = HOUR(?)";
+              AND DATE(s.start) = ?
+              AND HOUR(s.start) = HOUR(?)";
     
     // Add exclusion for current event if editing
     if (!empty($current_event_id)) {
-        $sql .= " AND s.schedule_id != ?";
+        $sql .= " AND s.id != ?";
     }
     
     $sql .= " LIMIT 1"; // Only need to know if conflict exists
@@ -60,9 +59,9 @@ try {
     $checkDatetime = $date . ' ' . $time . ':00';
     
     if (!empty($current_event_id)) {
-        $stmt->bind_param('issi', $teacher_id, $searchDate, $checkDatetime, $current_event_id);
+        $stmt->bind_param('sisi', $teacher_id, $date, $checkDatetime, $current_event_id);
     } else {
-        $stmt->bind_param('iss', $teacher_id, $searchDate, $checkDatetime);
+        $stmt->bind_param('sis', $teacher_id, $date, $checkDatetime);
     }
     
     if (!$stmt->execute()) {

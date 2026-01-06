@@ -795,6 +795,16 @@ try {
         </div>
     </div>
     
+    <!-- Active Student Banner -->
+    <div id="activeStudentBanner" class="active-student-banner" style="display: none;">
+        <div class="banner-content">
+            <span class="banner-text">
+                Scheduling for: <span id="activeStudentName"></span>
+            </span>
+            <button id="changeActiveStudentBtn" class="btn-change">Change</button>
+        </div>
+    </div>
+    
     <div id='calendar'></div>
     
     <!-- Custom grid-based calendar (strict time-slot ownership) -->
@@ -948,6 +958,135 @@ let calendar;
 let useCustomCalendar = true; // Toggle between FullCalendar and custom grid
 let currentWeekStart = null; // Track current week
 let allEvents = []; // Store fetched events
+
+// --- GLOBAL ACTIVE STUDENT STATE ---
+let activeStudent = null; // { id: string, name: string }
+
+// Load active student from localStorage on page load
+function loadActiveStudent() {
+    try {
+        const stored = localStorage.getItem('activeStudent');
+        if (stored) {
+            const parsed = JSON.parse(stored);
+            if (parsed && parsed.id && parsed.name) {
+                activeStudent = parsed;
+                console.log('Active student loaded from localStorage:', activeStudent);
+                updateActiveStudentBanner();
+            }
+        }
+    } catch (e) {
+        console.warn('Failed to load active student from localStorage:', e);
+    }
+}
+
+// Save active student to localStorage
+function saveActiveStudent() {
+    try {
+        if (activeStudent) {
+            localStorage.setItem('activeStudent', JSON.stringify(activeStudent));
+        } else {
+            localStorage.removeItem('activeStudent');
+        }
+    } catch (e) {
+        console.warn('Failed to save active student to localStorage:', e);
+    }
+}
+
+/**
+ * Set the active student
+ * @param {Object} student - { id: string, name: string }
+ */
+function setActiveStudent(student) {
+    if (student && typeof student === 'object' && student.id && student.name) {
+        activeStudent = {
+            id: student.id,
+            name: student.name
+        };
+        console.log('Active student set:', activeStudent);
+        
+        // Save to localStorage
+        saveActiveStudent();
+        
+        // Update and show banner
+        updateActiveStudentBanner();
+    } else {
+        console.warn('Invalid student object provided to setActiveStudent:', student);
+    }
+}
+
+/**
+ * Clear the active student
+ */
+function clearActiveStudent() {
+    activeStudent = null;
+    console.log('Active student cleared');
+    
+    // Remove from localStorage
+    saveActiveStudent();
+    
+    // Hide banner and re-enable student field
+    hideActiveStudentBanner();
+    enableStudentField();
+}
+
+/**
+ * Get the current active student
+ * @returns {Object|null} - { id: string, name: string } or null
+ */
+function getActiveStudent() {
+    return activeStudent;
+}
+
+/**
+ * Update the active student banner display
+ */
+function updateActiveStudentBanner() {
+    const banner = document.getElementById('activeStudentBanner');
+    const nameEl = document.getElementById('activeStudentName');
+    
+    if (activeStudent && banner && nameEl) {
+        nameEl.textContent = activeStudent.name;
+        banner.style.display = 'block';
+    }
+}
+
+/**
+ * Hide the active student banner
+ */
+function hideActiveStudentBanner() {
+    const banner = document.getElementById('activeStudentBanner');
+    if (banner) {
+        banner.style.display = 'none';
+    }
+}
+
+/**
+ * Re-enable the student field in the form
+ */
+function enableStudentField() {
+    const studentAutocomplete = document.getElementById('studentAutocomplete');
+    const changeBtn = document.getElementById('changeStudentBtn');
+    
+    if (studentAutocomplete) {
+        studentAutocomplete.style.display = '';
+        studentAutocomplete.disabled = false;
+        studentAutocomplete.value = '';
+        studentAutocomplete.focus();
+    }
+    
+    if (changeBtn) {
+        changeBtn.style.display = 'none';
+    }
+    
+    // Clear selected student display
+    const selectedDisplay = document.getElementById('studentSelectedDisplay');
+    const selectedName = document.getElementById('studentSelectedName');
+    const studentIdInput = document.getElementById('studentId');
+    
+    if (selectedDisplay) selectedDisplay.style.display = 'none';
+    if (selectedName) selectedName.textContent = '';
+    if (studentIdInput) studentIdInput.value = '';
+}
 
 // --- CUSTOM CALENDAR IMPLEMENTATION ---
 
@@ -1415,10 +1554,25 @@ function openScheduleModal(data) {
         document.getElementById('teacher_id').value = '';
         document.getElementById('subject').value = '';
         
-        // Auto-focus student autocomplete after short delay
-        setTimeout(() => {
-            document.getElementById('studentAutocomplete').focus();
-        }, 100);
+        // Check if there's an active student
+        const activeStudent = getActiveStudent();
+        if (activeStudent && data.fromSlot) {
+            // Pre-populate student field with active student and hide it
+            document.getElementById('studentAutocomplete').value = activeStudent.full_name;
+            document.getElementById('studentId').value = activeStudent.id;
+            document.getElementById('studentAutocomplete').style.display = 'none';
+            document.getElementById('studentAutocomplete').disabled = true;
+            
+            // Focus on teacher field instead
+            setTimeout(() => {
+                document.getElementById('teacherAutocomplete').focus();
+            }, 100);
+        } else {
+            // Auto-focus student autocomplete after short delay
+            setTimeout(() => {
+                document.getElementById('studentAutocomplete').focus();
+            }, 100);
+        }
 
         // If slot was selected from calendar, populate time slot
         if (data.start) {
@@ -1513,6 +1667,8 @@ function closeScheduleModal() {
     modal.style.display = 'none';
     // clear any preview/highlight when modal closes
     clearStudentHighlights();
+    // Re-enable student field in case it was disabled for active student
+    enableStudentField();
 }
 
 // Close modal on X button
@@ -1911,7 +2067,7 @@ document.querySelectorAll('input[name="scheduleType"]').forEach(function(radio) 
 });
 
 // Handle form submission
-scheduleForm.addEventListener('submit', function(e) {
+scheduleForm.addEventListener('submit', async function(e) {
     e.preventDefault();
     
     clearValidationError();
@@ -1924,6 +2080,7 @@ scheduleForm.addEventListener('submit', function(e) {
     const timeSlotEl = document.getElementById('timeSlot');
     const timeSlotValue = timeSlotEl.value;
     const isPreselected = timeSlotEl.hasAttribute('data-preselected');
+    const scheduleType = document.querySelector('input[name="scheduleType"]:checked').value;
     
     // Validation checks with inline error messages
     if (!studentId) {
@@ -1950,6 +2107,59 @@ scheduleForm.addEventListener('submit', function(e) {
     
     const [startTime, endTime] = timeSlotValue.split('-');
     
+    // Check for student conflict if we have an active student
+    const activeStudent = getActiveStudent();
+    if (activeStudent && activeStudent.id === studentId) {
+        // Get the date for conflict checking (use current week start for regular schedules)
+        let conflictCheckDate = null;
+        if (scheduleType === 'regular') {
+            // For regular schedules, check Monday of current week
+            const today = new Date();
+            const monday = new Date(today);
+            monday.setDate(today.getDate() - today.getDay() + 1);
+            conflictCheckDate = monday;
+        } else {
+            // For irregular schedules, check the first selected day
+            if (days.length > 0) {
+                const today = new Date();
+                const firstDay = parseInt(days[0]);
+                const checkDate = new Date(today);
+                checkDate.setDate(today.getDate() - today.getDay() + firstDay);
+                conflictCheckDate = checkDate;
+            }
+        }
+        
+        if (conflictCheckDate) {
+            const dateStr = conflictCheckDate.toISOString().split('T')[0];
+            const apiUrl = `./api/schedules/check-student-conflict.php?student_id=${encodeURIComponent(studentId)}&date=${dateStr}&time=${startTime}`;
+            
+            // Synchronous check - wait for response before proceeding
+            const conflictCheck = fetch(apiUrl)
+                .then(r => {
+                    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                    return r.json();
+                })
+                .then(data => {
+                    if (data.conflict) {
+                        showValidationError('Student already scheduled at this time');
+                        return false;
+                    }
+                    return true;
+                })
+                .catch(err => {
+                    console.error('Student conflict check failed:', err);
+                    // Allow submission to continue if conflict check fails
+                    return true;
+                });
+            
+            // Wait for conflict check to complete
+            const canProceed = await conflictCheck;
+            if (!canProceed) {
+                return;
+            }
+        }
+    }
+    
     const payload = {
         studentId: studentId,
         classType: classType,
@@ -1964,6 +2174,18 @@ scheduleForm.addEventListener('submit', function(e) {
     const url = eventId ? 'update_event.php' : 'save_event.php';
     if (eventId) payload.id = eventId;
 
+    // --- ACTIVE STUDENT STATE MANAGEMENT ---
+    if (!getActiveStudent()) {
+        // Get student name from the selected display
+        const studentNameEl = document.getElementById('studentSelectedName');
+        const studentName = studentNameEl ? studentNameEl.textContent.trim() : '';
+        
+        if (studentId && studentName) {
+            setActiveStudent({ id: studentId, name: studentName });
+        }
+    }
+    // If activeStudent already exists, do nothing (do NOT overwrite)
+
     // Disable save button to prevent duplicate submits and show loading state
     const saveBtn = scheduleForm.querySelector('.btn-save');
     const originalText = saveBtn.textContent;
@@ -1972,7 +2194,14 @@ scheduleForm.addEventListener('submit', function(e) {
         saveBtn.textContent = 'Saving...';
     }
 
-    console.log('Saving schedule payload:', payload, 'to', url);
+    console.log('Form submission started');
+    console.log('studentId:', studentId);
+    console.log('teacherId:', teacherId);
+    console.log('classType:', classType);
+    console.log('subject:', subject);
+    console.log('timeSlotValue:', timeSlotValue);
+    console.log('scheduleType:', scheduleType);
+    console.log('days:', days);
 
     fetch(url, {
         method: 'POST',
@@ -2115,6 +2344,9 @@ window.addEventListener('click', function(ev) { if (ev.target === studentsWeekMo
 
 
 document.addEventListener('DOMContentLoaded', function() {
+        // Load active student from localStorage
+        loadActiveStudent();
+        
         // --- CALENDAR DEBUG INIT ---
         const customCalEl = document.getElementById('customCalendar');
         if (!document.getElementById('calendar')) {
@@ -2487,6 +2719,16 @@ document.addEventListener('DOMContentLoaded', function() {
             }).catch(err => {
                 console.error('Failed to fetch student schedules for preview', err);
             });
+    }
+
+    // Add event handler for active student banner change button
+    const changeStudentBtn = document.getElementById('changeActiveStudentBtn');
+    if (changeStudentBtn) {
+        changeStudentBtn.addEventListener('click', function() {
+            clearActiveStudent();
+            hideActiveStudentBanner();
+            enableStudentField();
+        });
     }
 });
 </script>
