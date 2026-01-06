@@ -34,15 +34,26 @@ studentForm.addEventListener("submit", async (e) => {
   const formData = new FormData(studentForm);
   formData.append("action", studentForm.dataset.action || "insert");
 
-  const res = await fetch("form-student.php", {
-    method: "POST",
-    body: formData,
-  });
-  const data = await res.json();
-
-  alert(data.message);
-  popupForm.style.display = "none";
-  location.reload(); // refresh table
+  try {
+    const res = await fetch("form-student.php", {
+      method: "POST",
+      body: formData,
+    });
+    
+    const ct = res.headers.get("content-type") || "";
+    const data = ct.includes("application/json") ? await res.json() : await res.text();
+    
+    if (!res.ok) {
+      throw new Error(typeof data === "string" ? data : data.message || "Server error");
+    }
+    
+    alert(data.message);
+    popupForm.style.display = "none";
+    location.reload(); // refresh table
+  } catch (err) {
+    console.error("Error:", err);
+    alert("Something went wrong. Check console.");
+  }
 });
 
 // ✅ Edit Button
@@ -71,13 +82,24 @@ document.querySelectorAll(".deleteBtn").forEach((btn) => {
     formData.append("student_id", btn.dataset.id);
     formData.append("action", "delete");
 
-    const res = await fetch("form-student.php", {
-      method: "POST",
-      body: formData,
-    });
-    const data = await res.json();
+    try {
+      const res = await fetch("form-student.php", {
+        method: "POST",
+        body: formData,
+      });
+      
+      const ct = res.headers.get("content-type") || "";
+      const data = ct.includes("application/json") ? await res.json() : await res.text();
+      
+      if (!res.ok) {
+        throw new Error(typeof data === "string" ? data : data.message || "Server error");
+      }
 
-    alert(data.message);
-    location.reload(); // refresh table
+      alert(data.message);
+      location.reload(); // refresh table
+    } catch (err) {
+      console.error("Error:", err);
+      alert("Delete failed. Check console.");
+    }
   });
 });

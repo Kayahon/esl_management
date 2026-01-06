@@ -158,3 +158,4 @@ ALTER TABLE `schedules` DROP COLUMN IF EXISTS `student_mode`;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- End of migration file
+  

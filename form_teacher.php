@@ -1,9 +1,16 @@
 <?php
+header('Content-Type: application/json; charset=utf-8');
+ini_set('display_errors', 0);
+ini_set('log_errors', 1);
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
 
 include 'connect.php';
-header('Content-Type: application/json');
+
+// Check database connection
+if (!$conn) {
+    echo json_encode(['status' => 'error', 'message' => 'Database connection failed']);
+    exit;
+}
 
 // Ensure teacher table exists with all required columns
 $createTableSQL = "CREATE TABLE IF NOT EXISTS teacher (
@@ -28,11 +35,21 @@ if (!$conn->query($createTableSQL)) {
 }
 
 // Add missing columns if they don't exist (for existing tables)
-@$conn->query("ALTER TABLE teacher ADD COLUMN gender ENUM('Male','Female','Other') DEFAULT NULL");
-@$conn->query("ALTER TABLE teacher ADD COLUMN educational_level VARCHAR(150) DEFAULT NULL");
-@$conn->query("ALTER TABLE teacher ADD COLUMN age TINYINT UNSIGNED DEFAULT NULL");
-@$conn->query("ALTER TABLE teacher ADD COLUMN email VARCHAR(150) DEFAULT NULL");
-@$conn->query("ALTER TABLE teacher ADD COLUMN contact_number VARCHAR(20) DEFAULT NULL");
+$columns = [
+    "gender ENUM('Male','Female','Other') DEFAULT NULL",
+    "educational_level VARCHAR(150) DEFAULT NULL",
+    "age TINYINT UNSIGNED DEFAULT NULL",
+    "email VARCHAR(150) DEFAULT NULL",
+    "contact_number VARCHAR(20) DEFAULT NULL"
+];
+
+foreach ($columns as $column) {
+    try {
+        $conn->query("ALTER TABLE teacher ADD COLUMN $column");
+    } catch (mysqli_sql_exception $e) {
+        // Column already exists, ignore
+    }
+}
 
 $action = $_POST['action'] ?? '';
 
@@ -58,86 +75,80 @@ if ($action === 'insert') {
         $check->close();
     } while (!$unique);
 
-    // Insert teacher
-    $stmt = $conn->prepare("INSERT INTO teacher 
+    // Insert teacher using escaping to avoid prepared statement bind_param issues
+    $fname = $conn->real_escape_string($_POST['fname_teacher']);
+    $lname = $conn->real_escape_string($_POST['lname_teacher']);
+    $gender = $conn->real_escape_string($_POST['gender']);
+    $educational_level = $conn->real_escape_string($_POST['educational_level']);
+    $age = (int) $_POST['age'];
+    $email = $conn->real_escape_string($_POST['email']);
+    $contact_number = $conn->real_escape_string($_POST['contact_number']);
+
+    $sql = "INSERT INTO teacher 
         (teacher_id, fname_teacher, lname_teacher, gender, educational_level, age, email, contact_number, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())");
+        VALUES ('$teacher_id', '$fname', '$lname', '$gender', '$educational_level', $age, '$email', '$contact_number', NOW())";
 
-    if (!$stmt) {
-        echo json_encode(['status' => 'error', 'message' => 'Prepare failed: ' . $conn->error]);
-        exit;
+    try {
+        if ($conn->query($sql)) {
+            echo json_encode([
+                "status" => "success",
+                "message" => "✅ Teacher added successfully!",
+                "teacher_id" => $teacher_id
+            ]);
+        } else {
+            echo json_encode([
+                "status" => "error",
+                "message" => "❌ Failed to add teacher: " . $conn->error
+            ]);
+        }
+    } catch (mysqli_sql_exception $e) {
+        echo json_encode(["status" => "error", "message" => "❌ Database error: " . $e->getMessage()]);
     }
-
-    $stmt->bind_param(
-        "ssssisss",
-        $teacher_id,
-        $_POST['fname_teacher'],
-        $_POST['lname_teacher'],
-        $_POST['gender'],
-        $_POST['educational_level'],
-        $_POST['age'],
-        $_POST['email'],
-        $_POST['contact_number']
-    );
-
-    if ($stmt->execute()) {
-        echo json_encode([
-            "status" => "success",
-            "message" => "✅ Teacher added successfully!",
-            "teacher_id" => $teacher_id
-        ]);
-    } else {
-        echo json_encode([
-            "status" => "error",
-            "message" => "❌ Failed to add teacher: " . $stmt->error
-        ]);
-    }
-
-    $stmt->close();
 }
 
 elseif ($action === 'update') {
-    $stmt = $conn->prepare("UPDATE teacher 
-        SET fname_teacher=?, lname_teacher=?, gender=?, educational_level=?, age=?, email=?, contact_number=? 
-        WHERE teacher_id=?");
+    // Update teacher using escaping to avoid prepared statement bind_param issues
+    $fname = $conn->real_escape_string($_POST['fname_teacher']);
+    $lname = $conn->real_escape_string($_POST['lname_teacher']);
+    $gender = $conn->real_escape_string($_POST['gender']);
+    $educational_level = $conn->real_escape_string($_POST['educational_level']);
+    $age = (int) $_POST['age'];
+    $email = $conn->real_escape_string($_POST['email']);
+    $contact_number = $conn->real_escape_string($_POST['contact_number']);
+    $teacher_id = $conn->real_escape_string($_POST['teacher_id']);
 
-    if (!$stmt) {
-        echo json_encode(['status' => 'error', 'message' => 'Prepare failed: ' . $conn->error]);
-        exit;
+    $sql = "UPDATE teacher 
+        SET fname_teacher='$fname', lname_teacher='$lname', gender='$gender', educational_level='$educational_level', age=$age, email='$email', contact_number='$contact_number' 
+        WHERE teacher_id='$teacher_id'";
+
+    try {
+        if ($conn->query($sql)) {
+            echo json_encode(["status" => "success", "message" => "✅ Teacher updated successfully!"]);
+        } else {
+            echo json_encode(["status" => "error", "message" => "❌ Failed to update teacher: " . $conn->error]);
+        }
+    } catch (mysqli_sql_exception $e) {
+        echo json_encode(["status" => "error", "message" => "❌ Database error: " . $e->getMessage()]);
     }
-
-    $stmt->bind_param(
-        "ssssisss",
-        $_POST['fname_teacher'],
-        $_POST['lname_teacher'],
-        $_POST['gender'],
-        $_POST['educational_level'],
-        $_POST['age'],
-        $_POST['email'],
-        $_POST['contact_number'],
-        $_POST['teacher_id']
-    );
-
-    if ($stmt->execute()) {
-        echo json_encode(["status" => "success", "message" => "✅ Teacher updated successfully!"]);
-    } else {
-        echo json_encode(["status" => "error", "message" => "❌ Failed to update teacher: " . $stmt->error]);
-    }
-
-    $stmt->close();
 }
 
 elseif ($action === 'delete') {
-    $stmt = $conn->prepare("DELETE FROM teacher WHERE teacher_id=?");
-    $stmt->bind_param("s", $_POST['teacher_id']);
+    $teacher_id = $conn->real_escape_string($_POST['teacher_id']);
+    $sql = "DELETE FROM teacher WHERE teacher_id='$teacher_id'";
 
-    if ($stmt->execute()) {
-        echo json_encode(["status" => "success", "message" => "🗑️ Teacher deleted successfully!"]);
-    } else {
-        echo json_encode(["status" => "error", "message" => "❌ Failed to delete teacher: " . $stmt->error]);
+    try {
+        if ($conn->query($sql)) {
+            echo json_encode(["status" => "success", "message" => "🗑️ Teacher deleted successfully!"]);
+        } else {
+            echo json_encode(["status" => "error", "message" => "❌ Failed to delete teacher: " . $conn->error]);
+        }
+    } catch (mysqli_sql_exception $e) {
+        echo json_encode(["status" => "error", "message" => "❌ Database error: " . $e->getMessage()]);
     }
+}
 
-    $stmt->close();
+else {
+    echo json_encode(["status" => "error", "message" => "Invalid action"]);
 }
 
 $conn->close();

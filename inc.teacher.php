@@ -6,7 +6,7 @@ include 'inc.sidebar.php';
 <link rel="stylesheet" href="style.css">
 
 <div class="main">
-    <h2>Teacher</h2>
+    <h2>TeacherA</h2>
 
     <div style="display: flex; justify-content: space-between; align-items: center; height: 40px; padding-top: 20px;">
         <!-- ✅ Use GET method so teacher_pagination.php can read it -->
